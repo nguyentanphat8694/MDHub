@@ -1384,6 +1384,72 @@ textarea {
   pointer-events: none;
 }
 
+/* Code / Figcraft File Viewer */
+.code-viewer-card {
+  max-width: 1040px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.code-viewer-toolbar {
+  background: var(--sidebar-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.code-viewer-body {
+  overflow-x: auto;
+  background: var(--surface);
+  padding: 10px 0;
+}
+
+.code-lines-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-line-num {
+  width: 1%;
+  min-width: 44px;
+  padding: 0 12px;
+  text-align: right;
+  color: var(--text-muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.code-line-text {
+  padding: 0 16px;
+  white-space: pre;
+  color: var(--text);
+}
+
+.tree-ext-badge {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
 /* Mermaid Diagram */
 .mermaid-box {
   border: 1px solid var(--border);

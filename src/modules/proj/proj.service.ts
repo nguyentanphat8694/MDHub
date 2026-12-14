@@ -30,19 +30,21 @@ function generateSlugFromName(name: string): string {
  */
 export function selectEntryFilePath(
   currentEntryPath: string | null,
-  markdownPaths: string[],
+  readablePaths: string[],
 ): string | null {
-  if (markdownPaths.length === 0) return null;
-  if (currentEntryPath && markdownPaths.includes(currentEntryPath)) {
+  if (readablePaths.length === 0) return null;
+  if (currentEntryPath && readablePaths.includes(currentEntryPath)) {
     return currentEntryPath;
   }
-  const readme = markdownPaths.find((p) => p.toLowerCase() === 'readme.md');
+  const readme = readablePaths.find((p) => p.toLowerCase() === 'readme.md');
   if (readme) return readme;
 
-  const index = markdownPaths.find((p) => p.toLowerCase() === 'index.md');
+  const index = readablePaths.find((p) => p.toLowerCase() === 'index.md');
   if (index) return index;
 
-  return [...markdownPaths].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[0];
+  const mdOnly = readablePaths.filter((p) => /\.(md|markdown)$/i.test(p));
+  const pool = mdOnly.length > 0 ? mdOnly : readablePaths;
+  return [...pool].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[0];
 }
 
 export class ProjService {
@@ -240,14 +242,14 @@ export class ProjService {
       }
       const fileRes = await this.pool.query(
         `SELECT 1 FROM project_files
-         WHERE upload_id = $1 AND relative_path = $2 AND kind = 'markdown'`,
+         WHERE upload_id = $1 AND relative_path = $2 AND kind IN ('markdown', 'code')`,
         [resolved.project.active_upload_id, input.entry_file_path],
       );
       if (!fileRes.rowCount || fileRes.rowCount === 0) {
         throw new AppError(
           400,
           'entry_file_not_found',
-          'Tệp mở đầu không tồn tại hoặc không phải tệp Markdown.',
+          'Tệp mở đầu không tồn tại hoặc không phải tệp văn bản/mã nguồn hợp lệ.',
         );
       }
       nextEntryPath = input.entry_file_path;
@@ -379,12 +381,12 @@ export class ProjService {
         await this.storage.put(storageKey, f.buffer);
       }
 
-      const markdownPaths = batch.files
-        .filter((f) => f.kind === 'markdown')
+      const readablePaths = batch.files
+        .filter((f) => f.kind === 'markdown' || f.kind === 'code')
         .map((f) => f.relativePath);
       const nextEntryPath = selectEntryFilePath(
         resolved.project.entry_file_path,
-        markdownPaths,
+        readablePaths,
       );
 
       await withTransaction(this.pool, async (client) => {

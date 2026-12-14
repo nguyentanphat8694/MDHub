@@ -11,6 +11,10 @@ export interface CachedMarkdownDoc {
   uploadId: string;
   path: string;
   content: string;
+  isBinary?: boolean;
+  contentBase64?: string;
+  sizeBytes?: number;
+  sha256?: string;
   html: string;
   toc: Array<{ level: number; text: string; id: string }>;
   frontmatter?: FrontmatterEntry[];

@@ -19,6 +19,11 @@ const ASSET_MIME_BY_EXT: Record<string, string> = {
   '.webp': 'image/webp',
 };
 
+const CODE_MIME_BY_EXT: Record<string, string> = {
+  '.py': 'text/x-python',
+  '.figcraft': 'application/octet-stream',
+};
+
 export interface ValidatedUploadFile {
   relativePath: string;
   kind: FileKind;
@@ -32,6 +37,7 @@ export interface ValidatedUploadFile {
 export interface ValidatedUploadBatch {
   files: ValidatedUploadFile[];
   markdownCount: number;
+  codeCount: number;
   assetCount: number;
   totalBytes: number;
   ignoredCount: number;
@@ -153,6 +159,7 @@ export function validateAndNormalizeUpload(
   const seenPaths = new Set<string>();
   const validatedFiles: ValidatedUploadFile[] = [];
   let markdownCount = 0;
+  let codeCount = 0;
   let assetCount = 0;
   let totalBytes = 0;
 
@@ -240,6 +247,58 @@ export function validateAndNormalizeUpload(
         buffer: entry.buffer,
         searchableText,
       });
+    } else if (CODE_MIME_BY_EXT[ext]) {
+      const maxBytes = ext === '.figcraft' ? MAX_ASSET_BYTES : MAX_MARKDOWN_BYTES;
+      if (sizeBytes > maxBytes) {
+        throw new AppError(
+          413,
+          'upload_limit_exceeded',
+          `Tệp "${relativePath}" vượt quá giới hạn ${ext === '.figcraft' ? '5 MiB' : '2 MiB'}.`,
+          { limit: ext === '.figcraft' ? 'max_asset_bytes' : 'max_markdown_bytes', max: maxBytes, path: relativePath },
+        );
+      }
+
+      let searchableText: string | null = null;
+      let mimeType = CODE_MIME_BY_EXT[ext];
+      if (ext === '.py') {
+        try {
+          searchableText = utf8Decoder.decode(entry.buffer);
+        } catch {
+          throw new AppError(
+            400,
+            'invalid_utf8_markdown',
+            `Tệp "${relativePath}" không phải văn bản UTF-8 hợp lệ.`,
+            { path: relativePath },
+          );
+        }
+      } else {
+        // .figcraft may be either binary or UTF-8 JSON/text
+        try {
+          const decoded = utf8Decoder.decode(entry.buffer);
+          if (!decoded.includes('\0')) {
+            searchableText = decoded;
+            mimeType = 'application/json';
+          }
+        } catch {
+          searchableText = null;
+        }
+      }
+
+      const sha256 = crypto
+        .createHash('sha256')
+        .update(entry.buffer)
+        .digest('hex');
+
+      codeCount++;
+      validatedFiles.push({
+        relativePath,
+        kind: 'code',
+        mimeType,
+        sizeBytes,
+        sha256,
+        buffer: entry.buffer,
+        searchableText,
+      });
     } else if (ASSET_MIME_BY_EXT[ext]) {
       if (sizeBytes > MAX_ASSET_BYTES) {
         throw new AppError(
@@ -284,17 +343,18 @@ export function validateAndNormalizeUpload(
     }
   }
 
-  if (markdownCount === 0) {
+  if (markdownCount + codeCount === 0) {
     throw new AppError(
       400,
       'no_markdown_files',
-      'Thư mục upload phải chứa ít nhất 1 tệp Markdown (.md hoặc .markdown).',
+      'Thư mục upload phải chứa ít nhất 1 tệp tài liệu/mã nguồn (.md, .markdown, .py hoặc .figcraft).',
     );
   }
 
   return {
     files: validatedFiles,
     markdownCount,
+    codeCount,
     assetCount,
     totalBytes,
     ignoredCount,

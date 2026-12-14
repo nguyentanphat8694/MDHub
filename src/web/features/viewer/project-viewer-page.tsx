@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   CloseIcon,
+  FileCodeIcon,
   FileDocIcon,
   FolderIcon,
   ListTreeIcon,
@@ -13,6 +14,7 @@ import {
 import { ApiClientError } from '../auth/auth.api';
 import { LanguageToggle, useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeContext';
+import { CodeFileViewer } from './CodeFileViewer';
 import { resolveMarkdownHref, slugifyHeading } from './link-resolver';
 import {
   renderSafeMarkdown,
@@ -32,6 +34,10 @@ import {
   type ProjectTreeResponse,
   type SearchHit,
 } from './viewer.api';
+
+function isCodeFilePath(filePath: string): boolean {
+  return /\.(py|figcraft)$/i.test(filePath);
+}
 
 interface TreeNode {
   name: string;
@@ -87,6 +93,13 @@ export function ProjectViewerPage() {
 
   const [currentPath, setCurrentPath] = useState<string | null>(null);
   const [docHtml, setDocHtml] = useState('');
+  const [docRawContent, setDocRawContent] = useState('');
+  const [docMeta, setDocMeta] = useState<{
+    isBinary?: boolean;
+    contentBase64?: string;
+    sizeBytes?: number;
+    sha256?: string;
+  }>({});
   const [docToc, setDocToc] = useState<TocItem[]>([]);
   const [docFrontmatter, setDocFrontmatter] = useState<FrontmatterEntry[]>([]);
   const [loadingDoc, setLoadingDoc] = useState(false);
@@ -193,7 +206,7 @@ export function ProjectViewerPage() {
     () =>
       new Set(
         (tree?.files ?? [])
-          .filter((f) => f.kind === 'markdown')
+          .filter((f) => f.kind === 'markdown' || f.kind === 'code')
           .map((f) => f.path),
       ),
     [tree],
@@ -269,6 +282,13 @@ export function ProjectViewerPage() {
       const cached = historyRef.current.getCached(uploadId, targetPath);
       if (cached) {
         setCurrentPath(targetPath);
+        setDocRawContent(cached.content);
+        setDocMeta({
+          isBinary: cached.isBinary,
+          contentBase64: cached.contentBase64,
+          sizeBytes: cached.sizeBytes,
+          sha256: cached.sha256,
+        });
         setDocHtml(cached.html);
         setDocToc(cached.toc);
         setDocFrontmatter(cached.frontmatter ?? []);
@@ -289,21 +309,35 @@ export function ProjectViewerPage() {
       setLoadingDoc(true);
       try {
         const blob = await viewerApi.getBlob(projectId, targetPath, uploadId);
-        const rendered = await renderSafeMarkdown(
-          blob.content,
-          targetPath,
-          projectId,
-          assetPaths,
-        );
+        const isCode = isCodeFilePath(targetPath);
+        const rendered = isCode
+          ? { html: '', toc: [], frontmatter: [] }
+          : await renderSafeMarkdown(
+              blob.content,
+              targetPath,
+              projectId,
+              assetPaths,
+            );
         historyRef.current.setCached({
           uploadId: blob.upload_id,
           path: targetPath,
           content: blob.content,
+          isBinary: blob.is_binary,
+          contentBase64: blob.content_base64,
+          sizeBytes: blob.size_bytes,
+          sha256: blob.content_sha256,
           html: rendered.html,
           toc: rendered.toc,
           frontmatter: rendered.frontmatter,
         });
         setCurrentPath(targetPath);
+        setDocRawContent(blob.content);
+        setDocMeta({
+          isBinary: blob.is_binary,
+          contentBase64: blob.content_base64,
+          sizeBytes: blob.size_bytes,
+          sha256: blob.content_sha256,
+        });
         setDocHtml(rendered.html);
         setDocToc(rendered.toc);
         setDocFrontmatter(rendered.frontmatter);
@@ -358,22 +392,35 @@ export function ProjectViewerPage() {
           const initialAssetPaths = new Set(
             treeRes.files.filter((f) => f.kind === 'asset').map((f) => f.path),
           );
-          const rendered = await renderSafeMarkdown(
-            blob.content,
-            initialFile,
-            projectId,
-            initialAssetPaths,
-          );
+          const rendered = isCodeFilePath(initialFile)
+            ? { html: '', toc: [], frontmatter: [] }
+            : await renderSafeMarkdown(
+                blob.content,
+                initialFile,
+                projectId,
+                initialAssetPaths,
+              );
           if (cancelled) return;
           historyRef.current.setCached({
             uploadId: blob.upload_id,
             path: initialFile,
             content: blob.content,
+            isBinary: blob.is_binary,
+            contentBase64: blob.content_base64,
+            sizeBytes: blob.size_bytes,
+            sha256: blob.content_sha256,
             html: rendered.html,
             toc: rendered.toc,
             frontmatter: rendered.frontmatter,
           });
           setCurrentPath(initialFile);
+          setDocRawContent(blob.content);
+          setDocMeta({
+            isBinary: blob.is_binary,
+            contentBase64: blob.content_base64,
+            sizeBytes: blob.size_bytes,
+            sha256: blob.content_sha256,
+          });
           setDocHtml(rendered.html);
           setDocToc(rendered.toc);
           setDocFrontmatter(rendered.frontmatter);
@@ -495,8 +542,13 @@ export function ProjectViewerPage() {
               navigateWithHistory(n.fullPath, null);
             }}
           >
-            <FileDocIcon />
+            {isCodeFilePath(n.fullPath) ? <FileCodeIcon /> : <FileDocIcon />}
             <span>{n.name}</span>
+            {isCodeFilePath(n.fullPath) && (
+              <span className="tree-ext-badge">
+                {n.name.split('.').pop()?.toLowerCase()}
+              </span>
+            )}
           </button>
         )}
       </div>
@@ -709,6 +761,15 @@ export function ProjectViewerPage() {
                 </Link>
               )}
             </div>
+          ) : currentPath && isCodeFilePath(currentPath) ? (
+            <CodeFileViewer
+              path={currentPath}
+              content={docRawContent}
+              isBinary={docMeta.isBinary}
+              contentBase64={docMeta.contentBase64}
+              sizeBytes={docMeta.sizeBytes}
+              sha256={docMeta.sha256}
+            />
           ) : (
             <MarkdownRenderer
               html={docHtml}

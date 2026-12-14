@@ -1,5 +1,5 @@
 export type UploadStatus = 'uploading' | 'ready' | 'failed' | 'superseded';
-export type FileKind = 'markdown' | 'asset';
+export type FileKind = 'markdown' | 'code' | 'asset';
 
 export interface ProjectUploadRow {
   id: string;

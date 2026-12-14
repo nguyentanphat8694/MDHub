@@ -221,7 +221,7 @@ export class ViewerService {
        WHERE pf.project_id = $1
          AND pf.upload_id = $2
          AND pf.relative_path = $3
-         AND pf.kind = 'markdown'
+         AND pf.kind IN ('markdown', 'code')
          AND pu.status IN ('ready', 'superseded')`,
       [projectId, targetUploadId, relativePath],
     );
@@ -231,7 +231,7 @@ export class ViewerService {
       throw new AppError(
         404,
         'file_not_found',
-        'Không tìm thấy tệp Markdown trong bản chụp hiện hành.',
+        'Không tìm thấy tệp trong bản chụp hiện hành.',
       );
     }
 
@@ -241,13 +241,34 @@ export class ViewerService {
     }
 
     const buf = await this.storage.get(file.storage_key);
+    let textContent = '';
+    let isBinary = false;
+    let contentBase64: string | undefined;
+
+    try {
+      const decoded = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+      if (decoded.includes('\0')) {
+        isBinary = true;
+      } else {
+        textContent = decoded;
+      }
+    } catch {
+      isBinary = true;
+    }
+
+    if (isBinary) {
+      contentBase64 = buf.toString('base64');
+    }
+
     return {
       notModified: false as const,
       etag,
       body: {
         upload_id: targetUploadId,
         path: file.relative_path,
-        content: buf.toString('utf8'),
+        content: textContent,
+        is_binary: isBinary,
+        ...(contentBase64 ? { content_base64: contentBase64 } : {}),
         size_bytes: file.size_bytes,
         content_sha256: file.content_sha256,
       },
@@ -349,7 +370,7 @@ export class ViewerService {
        FROM project_files
        WHERE project_id = $1
          AND upload_id = $2
-         AND kind = 'markdown'
+         AND kind IN ('markdown', 'code')
          AND (relative_path ILIKE $3 ESCAPE '\\' OR searchable_text ILIKE $3 ESCAPE '\\')
        ORDER BY (relative_path ILIKE $3 ESCAPE '\\') DESC, relative_path ASC
        LIMIT $4`,

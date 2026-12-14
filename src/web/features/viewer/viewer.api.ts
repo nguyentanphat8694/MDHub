@@ -2,7 +2,7 @@ import { ApiClientError, type ApiErrorBody } from '../auth/auth.api';
 
 export interface TreeFileItem {
   path: string;
-  kind: 'markdown' | 'asset';
+  kind: 'markdown' | 'code' | 'asset';
   size_bytes: number;
 }
 
@@ -24,6 +24,8 @@ export interface MarkdownBlobResponse {
   upload_id: string;
   path: string;
   content: string;
+  is_binary?: boolean;
+  content_base64?: string;
   size_bytes: number;
   content_sha256: string;
 }
