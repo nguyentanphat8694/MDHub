@@ -202,6 +202,11 @@ export const translations = {
     'codeViewer.binaryDesc': 'Tệp .figcraft này được lưu ở định dạng nhị phân. Bạn có thể tải xuống để mở bằng công cụ Figcraft.',
     'codeViewer.download': 'Tải xuống tệp',
     'codeViewer.size': 'Dung lượng',
+    'figcraft.pages': 'Trang Figcraft',
+    'figcraft.jumpToFrame': 'Nhảy tới frame',
+    'figcraft.framesCount': 'Khung ({count})',
+    'figcraft.fitToScreen': 'Thu vừa màn hình',
+    'figcraft.fit': 'Vừa khung',
   },
   en: {
     // Common
@@ -404,6 +409,11 @@ export const translations = {
     'codeViewer.binaryDesc': 'This .figcraft file is stored in binary format. You can download it to open in Figcraft.',
     'codeViewer.download': 'Download file',
     'codeViewer.size': 'Size',
+    'figcraft.pages': 'Figcraft pages',
+    'figcraft.jumpToFrame': 'Jump to frame',
+    'figcraft.framesCount': 'Frames ({count})',
+    'figcraft.fitToScreen': 'Fit to screen',
+    'figcraft.fit': 'Fit',
   },
 } as const;
 

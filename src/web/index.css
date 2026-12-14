@@ -1450,6 +1450,105 @@ textarea {
   flex-shrink: 0;
 }
 
+/* Figcraft Interactive Canvas Viewer */
+.figcraft-viewer-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 138px);
+  min-height: 460px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #1e1e1e;
+  box-shadow: var(--shadow-xs);
+}
+
+.figcraft-toolbar {
+  background: var(--sidebar-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.figcraft-page-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.figcraft-page-tab {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+
+.figcraft-page-tab:hover {
+  background: var(--hover-tint);
+  color: var(--text);
+}
+
+.figcraft-page-tab.active {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.figcraft-frame-select {
+  height: 26px;
+  max-width: 180px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.figcraft-canvas {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+.figcraft-canvas.grabbing {
+  cursor: grabbing;
+}
+
+.figcraft-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.figcraft-frame-label {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* Mermaid Diagram */
 .mermaid-box {
   border: 1px solid var(--border);

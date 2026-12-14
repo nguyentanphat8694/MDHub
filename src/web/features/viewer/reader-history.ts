@@ -1,3 +1,4 @@
+import type { FigcraftDocument } from './FigcraftViewer';
 import type { FrontmatterEntry } from './markdown-pipeline';
 
 export interface ReaderHistoryEntry {
@@ -13,6 +14,7 @@ export interface CachedMarkdownDoc {
   content: string;
   isBinary?: boolean;
   contentBase64?: string;
+  figcraftDocument?: FigcraftDocument;
   sizeBytes?: number;
   sha256?: string;
   html: string;

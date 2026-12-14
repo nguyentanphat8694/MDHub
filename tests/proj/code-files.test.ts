@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { extractZipEntry } from '../../src/lib/zip-extract';
 import { selectEntryFilePath } from '../../src/modules/proj/proj.service';
 import { validateAndNormalizeUpload } from '../../src/modules/proj/upload-validator';
 
@@ -60,6 +62,17 @@ describe('PROJ: Upload validation & entry selection for .py and .figcraft', () =
       mimeType: 'application/octet-stream',
       searchableText: null,
     });
+  });
+
+  it('extracts document.json from real ui.figcraft ZIP archive', () => {
+    const zipBuf = fs.readFileSync('ui.figcraft');
+    const docBuf = extractZipEntry(zipBuf, 'document.json');
+    expect(docBuf).not.toBeNull();
+    const doc = JSON.parse(docBuf!.toString('utf8'));
+    expect(doc.format).toBe('figcraft');
+    expect(Array.isArray(doc.pages)).toBe(true);
+    expect(doc.pages.length).toBeGreaterThan(0);
+    expect(doc.nodes).toBeTypeOf('object');
   });
 
   it('rejects invalid UTF-8 in .py files', () => {

@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import type { ProjectFileRow } from '../../db/schema/proj.js';
 import { AppError } from '../../lib/errors.js';
+import { extractZipEntry } from '../../lib/zip-extract.js';
 import { isUuid, ProjectAccessService } from '../org/project-access.service.js';
 import type { BlobStorage } from '../proj/blob-storage.js';
 
@@ -260,6 +261,25 @@ export class ViewerService {
       contentBase64 = buf.toString('base64');
     }
 
+    let figcraftDocument: Record<string, unknown> | undefined;
+    if (file.relative_path.toLowerCase().endsWith('.figcraft')) {
+      try {
+        if (isBinary) {
+          const docEntry = extractZipEntry(buf, 'document.json');
+          if (docEntry) {
+            figcraftDocument = JSON.parse(docEntry.toString('utf8')) as Record<
+              string,
+              unknown
+            >;
+          }
+        } else if (textContent.trim().startsWith('{')) {
+          figcraftDocument = JSON.parse(textContent) as Record<string, unknown>;
+        }
+      } catch {
+        figcraftDocument = undefined;
+      }
+    }
+
     return {
       notModified: false as const,
       etag,
@@ -269,6 +289,7 @@ export class ViewerService {
         content: textContent,
         is_binary: isBinary,
         ...(contentBase64 ? { content_base64: contentBase64 } : {}),
+        ...(figcraftDocument ? { figcraft_document: figcraftDocument } : {}),
         size_bytes: file.size_bytes,
         content_sha256: file.content_sha256,
       },

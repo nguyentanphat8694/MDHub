@@ -15,6 +15,7 @@ import { ApiClientError } from '../auth/auth.api';
 import { LanguageToggle, useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeContext';
 import { CodeFileViewer } from './CodeFileViewer';
+import { FigcraftViewer, type FigcraftDocument } from './FigcraftViewer';
 import { resolveMarkdownHref, slugifyHeading } from './link-resolver';
 import {
   renderSafeMarkdown,
@@ -97,6 +98,7 @@ export function ProjectViewerPage() {
   const [docMeta, setDocMeta] = useState<{
     isBinary?: boolean;
     contentBase64?: string;
+    figcraftDocument?: FigcraftDocument;
     sizeBytes?: number;
     sha256?: string;
   }>({});
@@ -286,6 +288,7 @@ export function ProjectViewerPage() {
         setDocMeta({
           isBinary: cached.isBinary,
           contentBase64: cached.contentBase64,
+          figcraftDocument: cached.figcraftDocument,
           sizeBytes: cached.sizeBytes,
           sha256: cached.sha256,
         });
@@ -324,6 +327,7 @@ export function ProjectViewerPage() {
           content: blob.content,
           isBinary: blob.is_binary,
           contentBase64: blob.content_base64,
+          figcraftDocument: blob.figcraft_document,
           sizeBytes: blob.size_bytes,
           sha256: blob.content_sha256,
           html: rendered.html,
@@ -335,6 +339,7 @@ export function ProjectViewerPage() {
         setDocMeta({
           isBinary: blob.is_binary,
           contentBase64: blob.content_base64,
+          figcraftDocument: blob.figcraft_document,
           sizeBytes: blob.size_bytes,
           sha256: blob.content_sha256,
         });
@@ -407,6 +412,7 @@ export function ProjectViewerPage() {
             content: blob.content,
             isBinary: blob.is_binary,
             contentBase64: blob.content_base64,
+            figcraftDocument: blob.figcraft_document,
             sizeBytes: blob.size_bytes,
             sha256: blob.content_sha256,
             html: rendered.html,
@@ -418,6 +424,7 @@ export function ProjectViewerPage() {
           setDocMeta({
             isBinary: blob.is_binary,
             contentBase64: blob.content_base64,
+            figcraftDocument: blob.figcraft_document,
             sizeBytes: blob.size_bytes,
             sha256: blob.content_sha256,
           });
@@ -761,6 +768,12 @@ export function ProjectViewerPage() {
                 </Link>
               )}
             </div>
+          ) : currentPath && docMeta.figcraftDocument ? (
+            <FigcraftViewer
+              path={currentPath}
+              document={docMeta.figcraftDocument}
+              contentBase64={docMeta.contentBase64}
+            />
           ) : currentPath && isCodeFilePath(currentPath) ? (
             <CodeFileViewer
               path={currentPath}

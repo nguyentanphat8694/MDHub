@@ -1,4 +1,5 @@
 import { ApiClientError, type ApiErrorBody } from '../auth/auth.api';
+import type { FigcraftDocument } from './FigcraftViewer';
 
 export interface TreeFileItem {
   path: string;
@@ -26,6 +27,7 @@ export interface MarkdownBlobResponse {
   content: string;
   is_binary?: boolean;
   content_base64?: string;
+  figcraft_document?: FigcraftDocument;
   size_bytes: number;
   content_sha256: string;
 }
